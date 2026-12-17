@@ -21,13 +21,13 @@ from pathlib import Path
 import requests
 
 # ── 配置（全部可用环境变量覆盖）───────────────────────────────────────────────
-BASE_URL = os.getenv("GAOJI_BASE_URL", "https://helpdesk.example.com").rstrip("/")
-PROVIDER_ID = os.getenv("GAOJI_PROVIDER_ID", "").strip()
-USER_ID = int(os.getenv("GAOJI_USER_ID", "0") or 0)   # 0 = 登录后自动探测
-USERNAME = os.getenv("GAOJI_USERNAME", "").strip()
-PASSWORD = os.getenv("GAOJI_PASSWORD", "")
+BASE_URL = os.getenv("HELPDESK_BASE_URL", "https://helpdesk.example.com").rstrip("/")
+PROVIDER_ID = os.getenv("HELPDESK_PROVIDER_ID", "").strip()
+USER_ID = int(os.getenv("HELPDESK_USER_ID", "0") or 0)   # 0 = 登录后自动探测
+USERNAME = os.getenv("HELPDESK_USERNAME", "").strip()
+PASSWORD = os.getenv("HELPDESK_PASSWORD", "")
 
-POLL_SECONDS = int(os.getenv("GAOJI_POLL_SECONDS", "5"))
+POLL_SECONDS = int(os.getenv("HELPDESK_POLL_SECONDS", "5"))
 
 # 只在「我的待接单」里状态为 new/assigned 的工单上动作
 ALLOWED_STATUSES = {"new", "assigned"}
@@ -39,14 +39,14 @@ def _hhmm(text: str) -> int:
     return int(hour) * 60 + int(minute)
 
 
-WINDOW_START_MIN = _hhmm(os.getenv("GAOJI_WINDOW_START", "07:30"))
-WINDOW_END_MIN = _hhmm(os.getenv("GAOJI_WINDOW_END", "22:00"))
+WINDOW_START_MIN = _hhmm(os.getenv("HELPDESK_WINDOW_START", "07:30"))
+WINDOW_END_MIN = _hhmm(os.getenv("HELPDESK_WINDOW_END", "22:00"))
 
-LOG_FILE = Path(os.getenv("GAOJI_LOG_FILE") or (Path(__file__).resolve().parent / "accept.log"))
+LOG_FILE = Path(os.getenv("HELPDESK_LOG_FILE") or (Path(__file__).resolve().parent / "accept.log"))
 
 # 接单时自动回复给门店的文案（如需改动，改这里，然后重启服务）
 AUTO_REPLY = os.getenv(
-    "GAOJI_AUTO_REPLY",
+    "HELPDESK_AUTO_REPLY",
     "您好，请描述一下具体情况并附上截图，我们尽快为您处理；"
     "如需远程协助，请提供远程工具识别码和验证码。感谢您的配合！",
 )
@@ -137,7 +137,7 @@ class KF5:
 
         做法：用 ``${current_engineer_id}`` 占位符查一条「我处理过」的工单，
         再读该工单详情里的 ``engineer.user.id`` —— 这个值就是接单需要的 user_id。
-        完全没有历史工单时返回 0（此时需手动设置 GAOJI_USER_ID）。
+        完全没有历史工单时返回 0（此时需手动设置 HELPDESK_USER_ID）。
         """
         for status in ("open", "new", "assigned", "processing", "closed"):
             flt = ('{"$and":['
@@ -223,8 +223,8 @@ class KF5:
 
 def _require_config() -> None:
     """只强制要求登录必需的项；USER_ID 未设置时会在登录后自动探测。"""
-    missing = [n for n, v in (("GAOJI_USERNAME", USERNAME), ("GAOJI_PASSWORD", PASSWORD),
-                              ("GAOJI_PROVIDER_ID", PROVIDER_ID)) if not v]
+    missing = [n for n, v in (("HELPDESK_USERNAME", USERNAME), ("HELPDESK_PASSWORD", PASSWORD),
+                              ("HELPDESK_PROVIDER_ID", PROVIDER_ID)) if not v]
     if missing:
         log(f"配置缺失: {', '.join(missing)} —— 请设置环境变量后重启服务（见 README）")
         sys.exit(78)   # EX_CONFIG
@@ -243,7 +243,7 @@ def main() -> int:
             if not (client.user_id or USER_ID):
                 uid = client.detect_user_id()
                 if not uid:
-                    log("无法自动获取 user_id：请在 secrets.env 设置 GAOJI_USER_ID"
+                    log("无法自动获取 user_id：请在 secrets.env 设置 HELPDESK_USER_ID"
                         "（或重新运行 ./setup.sh）")
                     sys.exit(78)
                 client.user_id = uid

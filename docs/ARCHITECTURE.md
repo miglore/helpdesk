@@ -1,6 +1,6 @@
 # 实现思路与 API 逆向记录
 
-本文记录 `gaoji-helpdesk` 的实现决策、KF5 接口逆向过程，以及所有踩过的坑。
+本文记录 `helpdesk` 的实现决策、KF5 接口逆向过程，以及所有踩过的坑。
 排错时先读「陷阱清单」一节。
 
 ---
@@ -183,9 +183,9 @@ while True:                       # 外层：永不退出
 ```ini
 [Service]
 Type=simple
-WorkingDirectory=%h/gaoji-helpdesk
-EnvironmentFile=%h/gaoji-helpdesk/secrets.env   # 凭据不进单元文件
-ExecStart=%h/gaoji-helpdesk/venv/bin/python %h/gaoji-helpdesk/gaoji_accept.py
+WorkingDirectory=%h/helpdesk
+EnvironmentFile=%h/helpdesk/secrets.env   # 凭据不进单元文件
+ExecStart=%h/helpdesk/venv/bin/python %h/helpdesk/accept.py
 Restart=always
 RestartSec=15
 RestartPreventExitStatus=78                     # 配置缺失不无限重启
@@ -203,7 +203,7 @@ RestartPreventExitStatus=78                     # 配置缺失不无限重启
 `systemctl --user stop <unit>` 时，systemd 认为这是用户意图，**不会自动拉起**。
 
 表现：单元 `enabled` 但 `inactive`，进程消失，日志停在最后一单 —— **静默漏单**。
-这是 `watchdog.sh` 存在的唯一理由。维护后请务必 `gaoji check`。
+这是 `watchdog.sh` 存在的唯一理由。维护后请务必 `helpdesk check`。
 
 ### 7.3 `enable-linger`
 
@@ -238,7 +238,7 @@ systemd 用户实例随最后一个登录会话消亡。不执行
 格式为 `HH:MM-客户名-工单主题`，每个工单一行。
 
 后续业务方要求**不再推送通知**，因此当前版本默认只写日志。
-需要恢复时，在 `gaoji_accept.py` 的 `main()` 里取消这一行注释，然后 `gaoji restart`：
+需要恢复时，在 `accept.py` 的 `main()` 里取消这一行注释，然后 `helpdesk restart`：
 
 ```python
 # print(notification(ticket), flush=True)

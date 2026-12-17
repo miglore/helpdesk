@@ -3,24 +3,24 @@
 #
 # 为什么需要它：
 #   systemd 的 Restart=always 只在进程“异常退出”时生效。
-#   一旦有人执行 `systemctl --user stop gaoji-helpdesk`（显式停止），
+#   一旦有人执行 `systemctl --user stop helpdesk`（显式停止），
 #   systemd 就认为这是用户意图，不会自动拉起 —— 服务会静默停摆、
 #   在服务时段内无声漏单。本脚本补上这一层。
 #
 # 用法（cron，每 5 分钟一次）：
-#   */5 * * * * /home/ubuntu/gaoji-helpdesk/watchdog.sh >> /home/ubuntu/gaoji-helpdesk/watchdog.log 2>&1
+#   */5 * * * * /home/ubuntu/helpdesk/watchdog.sh >> /home/ubuntu/helpdesk/watchdog.log 2>&1
 #
 # 如果配了 MAILTO 或需要通知，可把 $MSG 接到自己的推送命令。
 
 set -u
 
-SERVICE="gaoji-helpdesk.service"
+SERVICE="helpdesk.service"
 SELF_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-LOG_FILE="${GAOJI_LOG_FILE:-$SELF_DIR/accept.log}"
+LOG_FILE="${HELPDESK_LOG_FILE:-$SELF_DIR/accept.log}"
 
-# 服务时段（与 gaoji_accept.py 的 GAOJI_WINDOW_* 保持一致）
-WIN_START="${GAOJI_WINDOW_START:-07:30}"
-WIN_END="${GAOJI_WINDOW_END:-22:00}"
+# 服务时段（与 accept.py 的 HELPDESK_WINDOW_* 保持一致）
+WIN_START="${HELPDESK_WINDOW_START:-07:30}"
+WIN_END="${HELPDESK_WINDOW_END:-22:00}"
 S="${WIN_START/:/}"; E="${WIN_END/:/}"; NOW="$(date +%H%M)"
 
 stamp() { date '+%Y-%m-%d %H:%M:%S'; }

@@ -10,7 +10,7 @@ set -euo pipefail
 
 SELF_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 UNIT_DIR="$HOME/.config/systemd/user"
-SERVICE="gaoji-helpdesk.service"
+SERVICE="helpdesk.service"
 START=0
 [ "${1:-}" = "--start" ] && START=1
 
@@ -38,30 +38,30 @@ fi
 chmod 600 "$SELF_DIR/secrets.env"
 
 # ── 4. systemd 用户服务 ──────────────────────────────────────────────────
-# 用真实安装路径替换模板里的 %h/gaoji-helpdesk，
-# 这样 clone 到任意目录都能正确工作（写死 $HOME/gaoji-helpdesk 会 203/EXEC）
+# 用真实安装路径替换模板里的 %h/helpdesk，
+# 这样 clone 到任意目录都能正确工作（写死 $HOME/helpdesk 会 203/EXEC）
 mkdir -p "$UNIT_DIR"
-sed -e "s#%h/gaoji-helpdesk#$SELF_DIR#g" -e "s#%h#$HOME#g" \
-    "$SELF_DIR/gaoji-helpdesk.service" > "$UNIT_DIR/$SERVICE"
+sed -e "s#%h/helpdesk#$SELF_DIR#g" -e "s#%h#$HOME#g" \
+    "$SELF_DIR/helpdesk.service" > "$UNIT_DIR/$SERVICE"
 systemctl --user daemon-reload
 say "已安装 $UNIT_DIR/$SERVICE（指向 $SELF_DIR）"
 
-# ── 5. 管理命令 gaoji ────────────────────────────────────────────────────
+# ── 5. 管理命令 helpdesk ────────────────────────────────────────────────────
 mkdir -p "$HOME/.local/bin"
-ln -sf "$SELF_DIR/gaoji" "$HOME/.local/bin/gaoji"
-say "管理命令: gaoji status | check | logs | tail"
+ln -sf "$SELF_DIR/helpdesk" "$HOME/.local/bin/helpdesk"
+say "管理命令: helpdesk status | check | logs | tail"
 
 # ── 6. 启动 ──────────────────────────────────────────────────────────────
 if [ "$START" = 1 ]; then
   systemctl --user enable --now "$SERVICE"
   sleep 3
-  "$HOME/.local/bin/gaoji" check || true
+  "$HOME/.local/bin/helpdesk" check || true
 else
   echo
   echo "下一步:"
   echo "  1) 编辑 $SELF_DIR/secrets.env 填入账号密码"
-  echo "  2) gaoji start      # 启动并设开机自启"
-  echo "  3) gaoji check      # 体检（确认真在轮询）"
+  echo "  2) helpdesk start      # 启动并设开机自启"
+  echo "  3) helpdesk check      # 体检（确认真在轮询）"
   echo
   echo "如需 SSH 断开后仍常驻（强烈建议）: sudo loginctl enable-linger $USER"
 fi

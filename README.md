@@ -1,4 +1,4 @@
-# KF5 帮助台自动接单 · gaoji-helpdesk
+# KF5 帮助台自动接单 · helpdesk
 
 > 纯 HTTP、零浏览器的帮助台自动接单守护进程。
 > 每 5 秒轮询"本人待接单"，发现工单立即接单并附上回复 —— **实测中位耗时 1 秒**。
@@ -83,7 +83,7 @@ POST /api/v1/ticket_comment/receive.json
 
 ```mermaid
 flowchart TD
-    A["systemd --user<br/>gaoji-helpdesk.service<br/>Restart=always"] -->|拉起 · 守护| B["gaoji_accept.py<br/>常驻单进程"]
+    A["systemd --user<br/>helpdesk.service<br/>Restart=always"] -->|拉起 · 守护| B["accept.py<br/>常驻单进程"]
     B --> C{"在运行窗口内?<br/>07:30–22:00"}
     C -->|否| D["休眠到次日窗口开始"]
     C -->|是| E["登录<br/>POST /v3/login<br/>GET /v3/login-success<br/>→ Cookie user_token"]
@@ -113,7 +113,7 @@ flowchart TD
 sequenceDiagram
     autonumber
     participant S as systemd
-    participant P as gaoji_accept.py
+    participant P as accept.py
     participant K as KF5 帮助台 API
 
     S->>P: ExecStart
@@ -198,12 +198,14 @@ sequenceDiagram
 ### 一句话安装
 
 ```bash
-git clone https://github.com/miglore/gaoji-helpdesk.git
-cd gaoji-helpdesk
+# 从仓库页面的 Code 菜单复制 HTTPS 地址
+read -r -p "仓库地址: " repo_url
+git clone "$repo_url" helpdesk
+cd helpdesk
 ./install.sh
 ```
 
-`install.sh` 会：建 venv → 装 `requests` → 生成 `secrets.env`（600 权限）→ 注册 systemd 用户服务 → 链接 `gaoji` 管理命令。
+`install.sh` 会：建 venv → 装 `requests` → 生成 `secrets.env`（600 权限）→ 注册 systemd 用户服务 → 链接 `helpdesk` 管理命令。
 
 ### 填入凭据（交互向导）
 
@@ -222,7 +224,9 @@ cd gaoji-helpdesk
 同事也有同一个帮助台时，全流程只要三步：
 
 ```bash
-git clone https://github.com/miglore/gaoji-helpdesk.git && cd gaoji-helpdesk
+# 从仓库页面的 Code 菜单复制 HTTPS 地址
+read -r -p "仓库地址: " repo_url
+git clone "$repo_url" helpdesk && cd helpdesk
 ./setup.sh           # 输地址、provider_id、自己的账号、自己的密码
 ./install.sh --start # 装依赖并启动
 ```
@@ -233,11 +237,11 @@ git clone https://github.com/miglore/gaoji-helpdesk.git && cd gaoji-helpdesk
 ### 启动并体检
 
 ```bash
-gaoji start
-gaoji check
+helpdesk start
+helpdesk check
 ```
 
-`gaoji check` 正常输出（**日志样例已脱敏**）：
+`helpdesk check` 正常输出（**日志样例已脱敏**）：
 
 ```
 服务状态 : active
@@ -259,16 +263,16 @@ ESTAB 0 0 192.0.2.10:52254 203.0.113.20:443 users:(("python3.12",pid=79048,fd=3)
 
 | 变量 | 必填 | 默认值 | 说明 |
 |------|:----:|--------|------|
-| `GAOJI_USERNAME` | ✅ | — | 帮助台登录账号 |
-| `GAOJI_PASSWORD` | ✅ | — | 登录密码 |
-| `GAOJI_PROVIDER_ID` | ✅ | — | 服务商 ID |
-| `GAOJI_USER_ID` | | 自动探测 | 工程师 user ID，写入接单请求的 `user.id`；**留空则登录后自动获取** |
-| `GAOJI_BASE_URL` | ✅ | `https://helpdesk.example.com` | 接口基址（**改成你自己的**） |
-| `GAOJI_POLL_SECONDS` | | `5` | 轮询间隔（秒） |
-| `GAOJI_WINDOW_START` | | `07:30` | 运行窗口开始 |
-| `GAOJI_WINDOW_END` | | `22:00` | 运行窗口结束 |
-| `GAOJI_LOG_FILE` | | `<项目目录>/accept.log` | 日志路径 |
-| `GAOJI_AUTO_REPLY` | | 见下 | 接单时发送的自动回复 |
+| `HELPDESK_USERNAME` | ✅ | — | 帮助台登录账号 |
+| `HELPDESK_PASSWORD` | ✅ | — | 登录密码 |
+| `HELPDESK_PROVIDER_ID` | ✅ | — | 服务商 ID |
+| `HELPDESK_USER_ID` | | 自动探测 | 工程师 user ID，写入接单请求的 `user.id`；**留空则登录后自动获取** |
+| `HELPDESK_BASE_URL` | ✅ | `https://helpdesk.example.com` | 接口基址（**改成你自己的**） |
+| `HELPDESK_POLL_SECONDS` | | `5` | 轮询间隔（秒） |
+| `HELPDESK_WINDOW_START` | | `07:30` | 运行窗口开始 |
+| `HELPDESK_WINDOW_END` | | `22:00` | 运行窗口结束 |
+| `HELPDESK_LOG_FILE` | | `<项目目录>/accept.log` | 日志路径 |
+| `HELPDESK_AUTO_REPLY` | | 见下 | 接单时发送的自动回复 |
 
 **默认自动回复**（中性示例，请换成你自己的话术）：
 
@@ -284,21 +288,21 @@ ESTAB 0 0 192.0.2.10:52254 203.0.113.20:443 users:(("python3.12",pid=79048,fd=3)
 ## 日常使用
 
 ```
-gaoji start      启动接单服务（含开机自启）
-gaoji stop       停止服务（并取消开机自启 = 真暂停）
-gaoji restart    重启服务
-gaoji status     查看 systemd 状态
-gaoji check      体检：状态 / 重启次数 / 最近日志 / 真实网络连接
-gaoji logs       实时跟踪 journal 日志
-gaoji tail       查看最近 30 行接单日志
+helpdesk start      启动接单服务（含开机自启）
+helpdesk stop       停止服务（并取消开机自启 = 真暂停）
+helpdesk restart    重启服务
+helpdesk status     查看 systemd 状态
+helpdesk check      体检：状态 / 重启次数 / 最近日志 / 真实网络连接
+helpdesk logs       实时跟踪 journal 日志
+helpdesk tail       查看最近 30 行接单日志
 ```
 
 **`stop` 与"临时暂停"的区别**
 
 | 命令 | 效果 | 重启机器后 |
 |------|------|-----------|
-| `gaoji stop` | `stop` + `disable` | ❌ 不会自动恢复（真暂停） |
-| `systemctl --user stop gaoji-helpdesk` | 只 `stop`，仍 `enabled` | ✅ 会自动恢复 |
+| `helpdesk stop` | `stop` + `disable` | ❌ 不会自动恢复（真暂停） |
+| `systemctl --user stop helpdesk` | 只 `stop`，仍 `enabled` | ✅ 会自动恢复 |
 
 **查看接单日志**（样例已脱敏）
 
@@ -320,7 +324,7 @@ tail -f accept.log
 
 ```bash
 # 1. 注册开机自启
-systemctl --user enable gaoji-helpdesk
+systemctl --user enable helpdesk
 
 # 2. 关键：让服务在 SSH 断开后继续存活
 sudo loginctl enable-linger $USER
@@ -338,7 +342,7 @@ sudo loginctl enable-linger $USER
 `Restart=always` 只在进程**异常退出**（崩溃、被 OOM kill）时生效。一旦有人执行：
 
 ```bash
-systemctl --user stop gaoji-helpdesk
+systemctl --user stop helpdesk
 ```
 
 systemd 认为这是用户的明确意图，**不会自动拉起**。此时服务 `inactive (dead)`，而单元依然
@@ -351,7 +355,7 @@ systemd 认为这是用户的明确意图，**不会自动拉起**。此时服�
 
 ```bash
 # crontab -e，每 5 分钟检查一次
-*/5 * * * * /home/ubuntu/gaoji-helpdesk/watchdog.sh >> /home/ubuntu/gaoji-helpdesk/watchdog.log 2>&1
+*/5 * * * * /home/ubuntu/helpdesk/watchdog.sh >> /home/ubuntu/helpdesk/watchdog.log 2>&1
 ```
 
 `watchdog.sh` 只在**运行窗口内**且服务不 `active` 时才拉起，并记录：
@@ -364,7 +368,7 @@ systemd 认为这是用户的明确意图，**不会自动拉起**。此时服�
 ### 维护后必做
 
 ```bash
-gaoji check
+helpdesk check
 ```
 
 ---
@@ -379,8 +383,8 @@ gaoji check
 | 日志 `accepted` 但工单没变 | 调到了"假成功"端点 | 必须是 `POST /api/v1/ticket_comment/receive.json` |
 | 服务莫名消失 | 被外部 `stop` 了 | 装看门狗（见上节） |
 | SSH 断开后服务没了 | 没开 `linger` | `sudo loginctl enable-linger $USER` |
-| 退出码 78 | 配置缺失 | 填 `secrets.env` 后 `gaoji restart` |
-| 改了 `GAOJI_AUTO_REPLY` 不生效 | 进程没重启，仍用旧配置 | `gaoji restart` |
+| 退出码 78 | 配置缺失 | 填 `secrets.env` 后 `helpdesk restart` |
+| 改了 `HELPDESK_AUTO_REPLY` 不生效 | 进程没重启，仍用旧配置 | `helpdesk restart` |
 
 ---
 
@@ -399,16 +403,16 @@ gaoji check
 ## 目录结构
 
 ```
-gaoji-helpdesk/
-├── gaoji_accept.py             # 核心：纯 API 接单守护进程（247 行）
-├── gaoji                       # 管理命令 CLI
+helpdesk/
+├── accept.py             # 核心：纯 API 接单守护进程（247 行）
+├── helpdesk                       # 管理命令 CLI
 ├── install.sh                  # 一键安装（venv + systemd + 软链）
 ├── watchdog.sh                 # 看门狗：防止静默停摆
-├── gaoji-helpdesk.service      # systemd 用户单元（凭据走 EnvironmentFile）
+├── helpdesk.service      # systemd 用户单元（凭据走 EnvironmentFile）
 ├── secrets.env.example         # 凭据模板（复制为 secrets.env）
 ├── requirements.txt            # requests
 ├── tests/
-│   └── test_gaoji_accept.py    # 15 项单元测试（不发真实请求）
+│   └── test_accept.py    # 15 项单元测试（不发真实请求）
 ├── docs/
 │   └── ARCHITECTURE.md         # 实现思路 / API 逆向细节 / 陷阱清单
 ├── LICENSE                     # MIT

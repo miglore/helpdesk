@@ -2,21 +2,21 @@
 # KF5 帮助台自动接单 — 一键管理命令
 #
 # 用法:
-#   gaoji start     启动接单服务（含开机自启）
-#   gaoji stop      停止接单服务（并取消开机自启 = 真暂停）
-#   gaoji restart   重启接单服务
-#   gaoji status    查看服务状态
-#   gaoji check     体检：进程/日志/真实网络连接
-#   gaoji logs      实时跟踪日志
-#   gaoji tail      查看最近 30 行接单日志
+#   helpdesk start     启动接单服务（含开机自启）
+#   helpdesk stop      停止接单服务（并取消开机自启 = 真暂停）
+#   helpdesk restart   重启接单服务
+#   helpdesk status    查看服务状态
+#   helpdesk check     体检：进程/日志/真实网络连接
+#   helpdesk logs      实时跟踪日志
+#   helpdesk tail      查看最近 30 行接单日志
 #
-# 安装: ln -s "$PWD/gaoji" ~/.local/bin/gaoji
+# 安装: ln -s "$PWD/helpdesk" ~/.local/bin/helpdesk
 
 set -u
 
-SERVICE="gaoji-helpdesk.service"
+SERVICE="helpdesk.service"
 SELF_DIR="$(cd -- "$(dirname -- "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
-LOG_FILE="${GAOJI_LOG_FILE:-$SELF_DIR/accept.log}"
+LOG_FILE="${HELPDESK_LOG_FILE:-$SELF_DIR/accept.log}"
 ACTION="${1:-status}"
 
 case "$ACTION" in
@@ -52,7 +52,7 @@ case "$ACTION" in
     tail -30 "$LOG_FILE"
     ;;
   *)
-    echo "用法: gaoji [start|stop|restart|status|check|logs|tail]"
+    echo "用法: helpdesk [start|stop|restart|status|check|logs|tail]"
     exit 1
     ;;
 esac

@@ -1,4 +1,4 @@
-"""gaoji_accept.py 的单元测试 —— 不发真实请求。
+"""accept.py 的单元测试 —— 不发真实请求。
 
 运行: python -m pytest tests/ -v
 """
@@ -11,20 +11,20 @@ from pathlib import Path
 
 import pytest
 
-# gaoji_accept 在导入时读取配置，所以先注入测试值
+# accept 在导入时读取配置，所以先注入测试值
 os.environ.update({
-    "GAOJI_USERNAME": "test-user",
-    "GAOJI_PASSWORD": "test-pass",
-    "GAOJI_PROVIDER_ID": "10001",
-    "GAOJI_USER_ID": "10000001",
-    "GAOJI_WINDOW_START": "07:30",
-    "GAOJI_WINDOW_END": "22:00",
+    "HELPDESK_USERNAME": "test-user",
+    "HELPDESK_PASSWORD": "test-pass",
+    "HELPDESK_PROVIDER_ID": "10001",
+    "HELPDESK_USER_ID": "10000001",
+    "HELPDESK_WINDOW_START": "07:30",
+    "HELPDESK_WINDOW_END": "22:00",
     # 测试日志写到临时目录，避免污染项目里的 accept.log
-    "GAOJI_LOG_FILE": str(Path(tempfile.gettempdir()) / "gaoji_test_accept.log"),
+    "HELPDESK_LOG_FILE": str(Path(tempfile.gettempdir()) / "test_accept.log"),
 })
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-import gaoji_accept as g  # noqa: E402
+import accept as g  # noqa: E402
 
 
 # ── 过滤器：绝不能碰到公共抢单池 ──────────────────────────────────────────────

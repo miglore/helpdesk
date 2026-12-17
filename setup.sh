@@ -22,10 +22,10 @@ command -v "$PY" >/dev/null 2>&1 || { echo "❌ 找不到 python3，请先安装
 # ── 读取已有配置作为默认值 ────────────────────────────────────────────────
 CUR_URL=""; CUR_PID=""; CUR_USER=""; CUR_UID=""
 if [ -f "$SECRETS" ]; then
-    CUR_URL=$(grep -E '^GAOJI_BASE_URL='  "$SECRETS" | head -1 | cut -d= -f2-)
-    CUR_PID=$(grep -E '^GAOJI_PROVIDER_ID=' "$SECRETS" | head -1 | cut -d= -f2-)
-    CUR_USER=$(grep -E '^GAOJI_USERNAME='   "$SECRETS" | head -1 | cut -d= -f2-)
-    CUR_UID=$(grep -E '^GAOJI_USER_ID='     "$SECRETS" | head -1 | cut -d= -f2-)
+    CUR_URL=$(grep -E '^HELPDESK_BASE_URL='  "$SECRETS" | head -1 | cut -d= -f2-)
+    CUR_PID=$(grep -E '^HELPDESK_PROVIDER_ID=' "$SECRETS" | head -1 | cut -d= -f2-)
+    CUR_USER=$(grep -E '^HELPDESK_USERNAME='   "$SECRETS" | head -1 | cut -d= -f2-)
+    CUR_UID=$(grep -E '^HELPDESK_USER_ID='     "$SECRETS" | head -1 | cut -d= -f2-)
 else
     FRESH=1
 fi
@@ -70,17 +70,17 @@ echo
 echo "正在验证登录并自动获取 user_id …"
 
 # ── 验证并写入 ────────────────────────────────────────────────────────────
-GAOJI_BASE_URL="$BASE_URL" \
-GAOJI_PROVIDER_ID="$PROVIDER_ID" \
-GAOJI_USERNAME="$USERNAME" \
-GAOJI_PASSWORD="$PASSWORD" \
-GAOJI_USER_ID="" \
-GAOJI_LOG_FILE="/tmp/gaoji_setup_probe.log" \
+HELPDESK_BASE_URL="$BASE_URL" \
+HELPDESK_PROVIDER_ID="$PROVIDER_ID" \
+HELPDESK_USERNAME="$USERNAME" \
+HELPDESK_PASSWORD="$PASSWORD" \
+HELPDESK_USER_ID="" \
+HELPDESK_LOG_FILE="/tmp/setup_probe.log" \
 "$PY" - <<'PYEOF'
 import os, sys
 sys.path.insert(0, os.getcwd())
 try:
-    import gaoji_accept as g
+    import accept as g
     c = g.KF5()
     c.login()
 except SystemExit:
@@ -93,34 +93,34 @@ except Exception as exc:
 uid = c.detect_user_id()
 if uid:
     print(f"✅ 登录成功，自动获取 user_id = {uid}")
-    open("/tmp/gaoji_setup_uid", "w").write(str(uid))
+    open("/tmp/setup_uid", "w").write(str(uid))
 else:
     print("✅ 登录成功，但你还没有任何历史工单，无法自动获取 user_id。")
-    print("   先处理一张工单后重新运行本向导，或手动填写 GAOJI_USER_ID。")
-    open("/tmp/gaoji_setup_uid", "w").write("")
+    print("   先处理一张工单后重新运行本向导，或手动填写 HELPDESK_USER_ID。")
+    open("/tmp/setup_uid", "w").write("")
 PYEOF
 
 STATUS=$?
-rm -f /tmp/gaoji_setup_probe.log
+rm -f /tmp/setup_probe.log
 if [ $STATUS -ne 0 ]; then
-    rm -f /tmp/gaoji_setup_uid
+    rm -f /tmp/setup_uid
     echo
     echo "❌ 未写入配置。修正后重新运行 ./setup.sh"
     exit 1
 fi
 
-DETECTED_UID=$(cat /tmp/gaoji_setup_uid 2>/dev/null || echo "")
-rm -f /tmp/gaoji_setup_uid
+DETECTED_UID=$(cat /tmp/setup_uid 2>/dev/null || echo "")
+rm -f /tmp/setup_uid
 
 # ── 写 secrets.env ────────────────────────────────────────────────────────
 umask 077
 cat > "$SECRETS" <<EOF
 # 由 setup.sh 生成 $(date '+%Y-%m-%d %H:%M:%S')
-GAOJI_BASE_URL=$BASE_URL
-GAOJI_USERNAME=$USERNAME
-GAOJI_PASSWORD=$PASSWORD
-GAOJI_PROVIDER_ID=$PROVIDER_ID
-GAOJI_USER_ID=${DETECTED_UID:-${CUR_UID:-}}
+HELPDESK_BASE_URL=$BASE_URL
+HELPDESK_USERNAME=$USERNAME
+HELPDESK_PASSWORD=$PASSWORD
+HELPDESK_PROVIDER_ID=$PROVIDER_ID
+HELPDESK_USER_ID=${DETECTED_UID:-${CUR_UID:-}}
 EOF
 chmod 600 "$SECRETS"
 
@@ -131,6 +131,6 @@ echo "下一步："
 if [ "$FRESH" = "1" ]; then
     echo "  ./install.sh --start      # 安装依赖并启动服务"
 else
-    echo "  gaoji restart             # 重启使新配置生效"
-    echo "  gaoji check               # 体检：确认有到帮助台的 ESTAB 连接"
+    echo "  helpdesk restart             # 重启使新配置生效"
+    echo "  helpdesk check               # 体检：确认有到帮助台的 ESTAB 连接"
 fi
